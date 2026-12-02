@@ -16,7 +16,17 @@
 # are commented where they matter.
 set -u
 
-NDK="${ANDROID_NDK_HOME:-/opt/homebrew/share/android-ndk}"
+# Homebrew's android-ndk was the only one here until it was not: that formula
+# is gone from this machine and the NDK that survives is the one inside the
+# Android SDK, where Gradle gets it. Both are tried, newest SDK copy first,
+# and ANDROID_NDK_HOME still wins over either.
+if [ -n "${ANDROID_NDK_HOME:-}" ]; then
+  NDK="$ANDROID_NDK_HOME"
+elif [ -d /opt/homebrew/share/android-ndk ]; then
+  NDK=/opt/homebrew/share/android-ndk
+else
+  NDK=$(ls -d "$HOME"/Library/Android/sdk/ndk/* 2>/dev/null | sort -V | tail -1)
+fi
 API=${ANDROID_API:-28}
 TC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin"
 CXX="$TC/aarch64-linux-android$API-clang++"

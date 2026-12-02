@@ -5,7 +5,17 @@ set -u
 cd "$(dirname "$0")/../.." || exit 1
 [ $# -ge 1 ] || { echo "usage: build/android/one.sh <file.cpp> [extra flags]"; exit 1; }
 F=$1; shift
-NDK="${ANDROID_NDK_HOME:-/opt/homebrew/share/android-ndk}"
+# Homebrew's android-ndk was the only one here until it was not: that formula
+# is gone from this machine and the NDK that survives is the one inside the
+# Android SDK, where Gradle gets it. Both are tried, newest SDK copy first,
+# and ANDROID_NDK_HOME still wins over either.
+if [ -n "${ANDROID_NDK_HOME:-}" ]; then
+  NDK="$ANDROID_NDK_HOME"
+elif [ -d /opt/homebrew/share/android-ndk ]; then
+  NDK=/opt/homebrew/share/android-ndk
+else
+  NDK=$(ls -d "$HOME"/Library/Android/sdk/ndk/* 2>/dev/null | sort -V | tail -1)
+fi
 API=${ANDROID_API:-28}
 CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android$API-clang++"
 INC="-Ithird_party -Ilib/hal/posix/arduino-shim -Ilib/hal/posix -Ilib/hal/android -Ilib/hal"
